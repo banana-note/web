@@ -1,111 +1,165 @@
-:root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+@import "tailwindcss";
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
+/*
+ * Design token,值来自 Figma Variables。改动这里必须同步改 Figma,反之亦然;
+ * 完整映射见 docs/design/note-editor.md。
+ *
+ * **刻意不定义 `--spacing-*`**:Tailwind v4 的默认刻度 1/2/3/4/6/8/12/16 正好等于
+ * 4/8/12/16/24/32/48/64px,与 Figma 的 `space/*` 同构。自定义 `--spacing-24: 24px` 会让
+ * `p-24` 从 96px 变成 24px,反而和框架约定打架。映射规则固定为 `N/4`:space/24 ↔ `p-6`。
+ */
+@theme {
+  --color-bg: #FAFAF9;
+  --color-surface: #FFFFFF;
+  --color-ink: #1C1917;
+  --color-ink-muted: #78716C;
+  --color-line: #E7E5E4;
+  --color-accent: #D97706;
 
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  /* 覆盖 Tailwind 默认值——v4 的 --radius-md 是 6px,这里对齐 Figma 的 radius/md = 8 */
+  --radius-sm: 4px;
+  --radius-md: 8px;
 
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
+  /* Figma 里字号与行高是两个变量,这里按 Tailwind 的约定合成一个 token */
+  --text-ui: 14px;
+  --text-ui--line-height: 20px;
+  --text-body: 16px;
+  --text-body--line-height: 28px;
+  --text-title: 32px;
+  --text-title--line-height: 40px;
+
+  /* Figma 用 Noto Sans SC。不引 webfont(要加网络依赖),只做本地优先的字体栈 */
+  --font-sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
-
-  #social .button-icon {
-    filter: invert(1) brightness(2);
-  }
+/*
+ * 编辑器根,也就是 `doc` 的 contentDOM——直接子元素就是 `doc` 的块级子节点,
+ * 正文空态根据根的直接子节点判断。
+ *
+ * 基准正文样式落这里而不落在各个节点上:`paragraph` 是从 tiptap 播种来的裸配置,
+ * 它的 `renderHTML` 不产出任何 class。块级节点可以自己覆盖,比如 `title` 的 `text-title`。
+ */
+.tiptap {
+  outline: none;
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  color: var(--color-ink);
 }
 
-#root {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
+.tiptap strong {
+  font-weight: 700;
 }
 
-body {
-  margin: 0;
+.tiptap em {
+  font-style: italic;
 }
 
-h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
+.tiptap s {
+  text-decoration-line: line-through;
 }
 
-h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
-  }
+.tiptap code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  padding: 0.1em 0.25em;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-line);
 }
-h2 {
+
+.tiptap > :where(h1:not([data-note-title]), h2, h3, h4, h5, h6) {
+  margin-block: 16px 8px;
+  font-weight: 600;
+}
+
+.tiptap > h1:not([data-note-title]) {
+  margin-block-start: 24px;
+  font-size: 28px;
+  line-height: 40px;
+}
+
+.tiptap > h2 {
+  margin-block-start: 24px;
   font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
-  }
-}
-p {
-  margin: 0;
+  line-height: 36px;
 }
 
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
+.tiptap > h3 {
+  margin-block-start: 20px;
+  font-size: 20px;
+  line-height: 32px;
 }
 
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
+.tiptap > h4 {
+  margin-block-start: 20px;
+  font-size: 18px;
+  line-height: 28px;
+}
+
+.tiptap > h5 {
+  font-size: 16px;
+  line-height: 28px;
+}
+
+.tiptap > h6 {
+  font-size: 14px;
+  line-height: 24px;
+}
+
+/*
+ * 空态占位符。分三层读:宿主(要有定位上下文,`::before` 才能绝对定位盖上去)、
+ * 文案(`--note-placeholder`,只给该显示的节点赋值)、外观与显示条件(空且光标不在里面)。
+ *
+ * 只有正文恰好是一个 paragraph 时才赋值；Heading 不算笔记 Title，也不会触发整体空态。
+ *
+ * `is-empty` / `has-caret` 是内核 `EmptyBlockMarker` 插件打的标记。
+ * ⚠️ `var(--note-placeholder, none)` 的 fallback 不能省:没有它,未定义的自定义属性会让
+ * `content` 在**计算值阶段**失效,变成"碰巧没事"而不是"明确不生成"。
+ */
+.tiptap :is(h1[data-note-title], p) {
+  position: relative;
+}
+
+.tiptap h1[data-note-title] {
+  --note-placeholder: "无标题";
+}
+
+.tiptap > p:only-child,
+.tiptap > h1[data-note-title]:first-child + p:last-child {
+  --note-placeholder: "开始记录…";
+}
+
+.tiptap :is(h1[data-note-title], p).is-empty:not(.has-caret)::before {
+  content: var(--note-placeholder, none);
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0;
+  color: var(--color-ink-muted);
+  /* 占位符不是可点的东西——少了这条,点它会落在伪元素上,光标进不去那个块 */
+  pointer-events: none;
+}
+
+.note-column { width: min(100%, 784px); margin-inline: auto; padding: 40px 16px 80px 48px; }
+.note-actions { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; margin-bottom: 48px; }
+.note-save-actions { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; align-items: center; }
+.note-save-actions [role="status"], .shortcut-hint { color: var(--color-ink-muted); font-size: 14px; }
+.shortcut-hint { grid-column: 1 / -1; text-align: right; font-size: 12px; }
+.note-column button, .note-dialog button { min-height: 40px; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-ink); border-radius: 8px; padding: 8px 16px; font-size: 14px; cursor: pointer; }
+.note-column button.primary, .note-dialog button.primary { background: var(--color-ink); color: white; border-color: var(--color-ink); }
+.note-column button:disabled, .note-dialog button:disabled { opacity: .4; cursor: default; }
+.note-column button:focus-visible, .note-dialog button:focus-visible, .note-column a:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
+.note-notice { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 8px; padding: 16px; margin-bottom: 16px; line-height: 1.7; overflow-wrap: anywhere; }
+.notice-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-block: 12px 20px; }
+.note-empty { padding-top: 64px; text-align: center; color: var(--color-ink-muted); }
+.note-empty h1 { color: var(--color-ink); font-size: 28px; font-weight: 600; margin-bottom: 12px; }
+.note-empty p { margin-bottom: 24px; }
+.note-empty .notice-actions { justify-content: center; }
+.note-dialog { margin: auto; width: min(480px, calc(100vw - 32px)); border: 1px solid var(--color-line); border-radius: 12px; padding: 24px; color: var(--color-ink); }
+.note-dialog::backdrop { background: rgb(28 25 23 / .3); }
+.note-dialog h2 { font-size: 20px; font-weight: 600; margin-bottom: 12px; }
+.note-dialog p { color: var(--color-ink-muted); line-height: 1.7; }
+.tiptap { overflow-wrap: anywhere; }
+@media (max-width: 560px) {
+  .note-column { padding: 24px 20px 64px; }
+  .note-actions { flex-direction: column; gap: 12px; margin-bottom: 32px; }
+  .note-save-actions { width: 100%; }
 }
